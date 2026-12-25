@@ -26,6 +26,10 @@ export const media = {
   straboard: "/media/straboard.webp",
 };
 
+export function listingCover(listing: Pick<Listing, "images" | "type">) {
+  return listing.images[0] ?? (listing.type === "billboard" ? media.billboard : media.straboard);
+}
+
 export const statusLabels: Record<Status, string> = {
   available: "آماده اجاره",
   rented: "اجاره داده شده",
@@ -42,165 +46,6 @@ export const periodLabels: Record<Period, string> = {
   year: "سالانه",
 };
 
-const billboardPhotos = [media.billboard, media.hero];
-const straboardPhotos = [media.straboard];
-
-export const listings: Listing[] = [
-  {
-    id: "tehran-01",
-    type: "billboard",
-    title: "بیلبورد بزرگراه همت",
-    city: "تهران",
-    cityId: "tehran",
-    address: "بزرگراه شهید همت، محدوده شهرک غرب",
-    lat: 35.758,
-    lng: 51.358,
-    status: "available",
-    size: "۱۲ × ۴ متر",
-    lighting: "نورپردازی شب",
-    prices: { month: 85000000, year: 900000000 },
-    promotion: { urgent: true, monthlyListPrice: 100000000 },
-    images: billboardPhotos,
-  },
-  {
-    id: "isfahan-01",
-    type: "straboard",
-    title: "استرابورد چهارباغ بالا",
-    city: "اصفهان",
-    cityId: "isfahan",
-    address: "چهارباغ بالا، نزدیک میدان آزادی",
-    lat: 32.627,
-    lng: 51.669,
-    status: "available",
-    size: "۳ × ۴ متر",
-    lighting: "نورپردازی شب",
-    prices: { month: 32000000, year: 340000000 },
-    promotion: { urgent: true },
-    images: straboardPhotos,
-  },
-  {
-    id: "mashhad-01",
-    type: "billboard",
-    title: "بیلبورد بزرگراه وکیل‌آباد",
-    city: "مشهد",
-    cityId: "mashhad",
-    address: "بزرگراه وکیل‌آباد، محدوده پل نمایشگاه",
-    lat: 36.333,
-    lng: 59.488,
-    status: "rented",
-    size: "۱۰ × ۴ متر",
-    lighting: "نورپردازی شب",
-    prices: { month: 64000000, year: 680000000 },
-    images: billboardPhotos,
-  },
-  {
-    id: "shiraz-01",
-    type: "straboard",
-    title: "استرابورد بلوار چمران",
-    city: "شیراز",
-    cityId: "shiraz",
-    address: "بلوار شهید چمران، محدوده پل معالی‌آباد",
-    lat: 29.675,
-    lng: 52.484,
-    status: "available",
-    size: "۳ × ۴ متر",
-    lighting: "نورپردازی شب",
-    prices: { month: 27000000, year: 285000000 },
-    images: straboardPhotos,
-  },
-  {
-    id: "tabriz-01",
-    type: "billboard",
-    title: "بیلبورد اتوبان کسایی",
-    city: "تبریز",
-    cityId: "tabriz",
-    address: "اتوبان شهید کسایی، محدوده ائل‌گلی",
-    lat: 38.017,
-    lng: 46.367,
-    status: "unavailable",
-    size: "۱۲ × ۴ متر",
-    lighting: "نورپردازی شب",
-    prices: { month: 49000000, year: 520000000 },
-    images: billboardPhotos,
-  },
-  {
-    id: "rasht-01",
-    type: "straboard",
-    title: "استرابورد بلوار گیلان",
-    city: "رشت",
-    cityId: "rasht",
-    address: "گلسار، بلوار گیلان",
-    lat: 37.301,
-    lng: 49.587,
-    status: "rented",
-    size: "۲ × ۳ متر",
-    lighting: "بدون نورپردازی",
-    prices: { month: 21000000, year: 225000000 },
-    images: straboardPhotos,
-  },
-  {
-    id: "bandar-01",
-    type: "billboard",
-    title: "بیلبورد بلوار ساحلی",
-    city: "بندرعباس",
-    cityId: "bandar-abbas",
-    address: "بلوار ساحلی، محدوده پارک غدیر",
-    lat: 27.176,
-    lng: 56.283,
-    status: "available",
-    size: "۱۰ × ۴ متر",
-    lighting: "نورپردازی شب",
-    prices: { month: 42000000, year: 450000000 },
-    promotion: { monthlyListPrice: 50000000 },
-    images: [media.hero, media.billboard],
-  },
-  {
-    id: "tehran-02",
-    type: "billboard",
-    title: "بیلبورد میدان آزادی",
-    city: "تهران",
-    cityId: "tehran",
-    address: "میدان آزادی، ورودی خیابان آزادی",
-    lat: 35.6996,
-    lng: 51.3403,
-    status: "available",
-    size: "۱۴ × ۵ متر",
-    lighting: "نورپردازی شب",
-    prices: { month: 76000000, year: 810000000 },
-    images: ["/media/listing-azadi.webp", media.billboard],
-  },
-  {
-    id: "shiraz-02",
-    type: "straboard",
-    title: "استرابورد شهرک گلستان",
-    city: "شیراز",
-    cityId: "shiraz",
-    address: "شهرک گلستان، حاشیه بلوار علامه دهخدا",
-    lat: 29.7336,
-    lng: 52.4242,
-    status: "available",
-    size: "۳ × ۴ متر",
-    lighting: "نورپردازی شب",
-    prices: { month: 24000000, year: 255000000 },
-    images: ["/media/listing-golestan.webp", media.straboard],
-  },
-  {
-    id: "rasht-02",
-    type: "billboard",
-    title: "بیلبورد بلوار گلسار",
-    city: "رشت",
-    cityId: "rasht",
-    address: "بلوار گلسار، حوالی میدان صابرین",
-    lat: 37.3058,
-    lng: 49.5747,
-    status: "available",
-    size: "۱۰ × ۴ متر",
-    lighting: "نورپردازی شب",
-    prices: { month: 37000000, year: 395000000 },
-    images: ["/media/listing-golsar.webp", media.billboard],
-  },
-];
-
 export const persianNumber = new Intl.NumberFormat("fa-IR");
 
 function normalizeSearch(value: string) {
@@ -213,11 +58,11 @@ function normalizeSearch(value: string) {
     .toLowerCase();
 }
 
-export function filterListings(
+export function filterListings<T extends Listing>(
   query: string,
   status: Status | "all",
   format: Format | "all",
-  inventory: readonly Listing[] = listings,
+  inventory: readonly T[],
 ) {
   const term = normalizeSearch(query);
 

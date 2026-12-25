@@ -15,6 +15,7 @@ const RTL_PLUGIN_URL = "https://unpkg.com/@mapbox/mapbox-gl-rtl-text@0.3.0/dist/
 const FIT_PADDING: [number, number] = [32, 44];
 const MIN_CITY_ZOOM = 10;
 const DEFAULT_CITY_RADIUS_KM = 14;
+const CITY_PAN_RADIUS_KM = 32;
 const MAX_ZOOM = 19;
 const STREET_ZOOM = 15;
 
@@ -93,14 +94,18 @@ function addBasemap(
     if (!active || rasterAdded) return;
     rasterAdded = true;
     clearTimeout(timer);
-    if (vectorLayer && map.hasLayer(vectorLayer)) {
-      if (!vectorLayer.getMaplibreMap()) {
-        vectorLayer.onRemove = function () {
-          this.getContainer()?.remove();
-          return this;
-        };
-      }
-      map.removeLayer(vectorLayer);
+    const failedLayer = vectorLayer;
+    if (failedLayer) {
+      requestAnimationFrame(() => {
+        if (!active || !map.hasLayer(failedLayer)) return;
+        if (!failedLayer.getMaplibreMap()) {
+          failedLayer.onRemove = function () {
+            this.getContainer()?.remove();
+            return this;
+          };
+        }
+        map.removeLayer(failedLayer);
+      });
     }
 
     showBasemap("raster");
@@ -219,6 +224,7 @@ export default function StreetMap({ city, locations, selectedId, onSelect, comma
   const { lat, lng, radiusKm = DEFAULT_CITY_RADIUS_KM } = city;
   const canvas = useRef<HTMLDivElement>(null);
   const completedCommand = useRef<number | null>(null);
+  const closingMap = useRef<Promise<void> | null>(null);
   const [runtime, setRuntime] = useState<MapRuntime | null>(null);
   const [tileStatus, setTileStatus] = useState<TileStatus>("loading");
   const [basemap, setBasemap] = useState<Basemap>("vector");
@@ -239,17 +245,20 @@ export default function StreetMap({ city, locations, selectedId, onSelect, comma
 
     async function initialize(element: HTMLDivElement) {
       const leaflet = await import("leaflet");
+      await closingMap.current;
       if (disposed) return;
 
       const center: LatLngTuple = [lat, lng];
-      const coverage = leaflet.latLng(center).toBounds(radiusKm * 2000);
+      const cityCenter = leaflet.latLng(center);
+      const coverage = cityCenter.toBounds(radiusKm * 2000);
+      const panBounds = cityCenter.toBounds(Math.max(radiusKm, CITY_PAN_RADIUS_KM) * 2000);
       map = leaflet.map(element, {
         attributionControl: false,
         zoomControl: false,
         minZoom: MIN_CITY_ZOOM,
         maxZoom: MAX_ZOOM,
         zoomSnap: 0.25,
-        maxBounds: coverage.pad(0.2),
+        maxBounds: panBounds,
         bounceAtZoomLimits: false,
         maxBoundsViscosity: 1,
         trackResize: false,
@@ -276,6 +285,7 @@ export default function StreetMap({ city, locations, selectedId, onSelect, comma
       currentMap.on("zoomend zoomlevelschange", updateZoom);
       const markerLayer = leaflet.layerGroup().addTo(currentMap);
       resize = new ResizeObserver(() => {
+        if (disposed) return;
         const atOverview = currentMap.getZoom() === currentMap.getMinZoom();
         currentMap.invalidateSize();
         configureCityView(leaflet, currentMap, center, coverage, atOverview);
@@ -295,7 +305,17 @@ export default function StreetMap({ city, locations, selectedId, onSelect, comma
       disposed = true;
       resize?.disconnect();
       stopBasemap?.();
-      map?.remove();
+      const currentMap = map;
+      if (currentMap) {
+        // The vector bridge schedules its resize work on the next animation frame.
+        // Leave the map attached until that queued work has finished.
+        closingMap.current = new Promise((resolve) => {
+          requestAnimationFrame(() => {
+            currentMap.remove();
+            resolve();
+          });
+        });
+      }
     };
   }, [lat, lng, radiusKm]);
 

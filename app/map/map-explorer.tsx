@@ -11,7 +11,7 @@ import { useLocationPreference } from "../location-preference";
 import {
   filterListings,
   formatLabels,
-  listings,
+
   persianNumber,
   statusLabels,
   type Format,
@@ -92,7 +92,8 @@ function CityMap({ city }: { city: IranCity }) {
   const [format, setFormat] = useState<Format | "all">("all");
   const [command, setCommand] = useState<MapCommand | null>(null);
   const [zoom, setZoom] = useState<ZoomState | null>(null);
-  const inventory = useMemo(() => listings.filter((listing) => listing.cityId === city.id), [city.id]);
+  const { listings, inventoryLoading, inventoryError } = cart;
+  const inventory = useMemo(() => listings.filter((listing) => listing.cityId === city.id), [city.id, listings]);
   const results = useMemo(() => filterListings(query, status, format, inventory), [query, status, format, inventory]);
   const selected = inventory.find((listing) => listing.id === selectedId);
 
@@ -165,7 +166,9 @@ function CityMap({ city }: { city: IranCity }) {
         </ul>
       </aside>
       {inventory.length === 0 && (
-        <p className="map-explorer__empty" role="status">برای {city.name} هنوز سازه‌ای در فهرست نمونه ثبت نشده است.</p>
+        <p className="map-explorer__empty" role="status">
+          {inventoryLoading ? "در حال بارگذاری سازه‌ها…" : inventoryError ? "بارگذاری سازه‌ها انجام نشد." : "برای " + city.name + " هنوز سازه‌ای ثبت نشده است."}
+        </p>
       )}
       <ListingDialog
         listing={detailsOpen ? selected ?? null : null}

@@ -45,6 +45,7 @@ export default function Cart() {
   const { entries, phone, ready, remove, reserve, signOut } = useBookingCart();
   const [step, setStep] = useState<"cart" | "checkout" | "success">("cart");
   const [nameError, setNameError] = useState(false);
+  const [signOutError, setSignOutError] = useState(false);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const nameInput = useRef<HTMLInputElement>(null);
   const total = entries.reduce((sum, entry) => sum + entry.price, 0);
@@ -79,9 +80,11 @@ export default function Cart() {
                 type="button"
                 className="cart-page__text-button"
                 onClick={() => {
-                  setStep("cart");
-                  setNameError(false);
-                  signOut();
+                  setSignOutError(false);
+                  void signOut().then(() => {
+                    setStep("cart");
+                    setNameError(false);
+                  }).catch(() => setSignOutError(true));
                 }}
               >
                 خروج
@@ -100,6 +103,7 @@ export default function Cart() {
           <h1 id="cart-heading">سبد خرید</h1>
         </div>
 
+        {signOutError && <p role="alert">خروج از حساب انجام نشد. دوباره تلاش کنید.</p>}
         {!ready ? (
           <p className="cart-page__card cart-page__loading" role="status">در حال بارگذاری سبد خرید…</p>
         ) : !phone ? (

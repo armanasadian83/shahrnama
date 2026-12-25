@@ -41,7 +41,8 @@ function ListingDetails({
   const [photo, setPhoto] = useState(0);
   const [period, setPeriod] = useState<Period>("month");
   const photoCount = listing.images.length;
-  const image = listing.images[photo];
+  const activePhoto = Math.min(photo, Math.max(0, photoCount - 1));
+  const image = listing.images[activePhoto];
   const available = listing.status === "available";
   const added = hasInCart(listing.id, period);
 
@@ -111,7 +112,7 @@ function ListingDetails({
                 <Icon name="right" size={17} />
               </button>
               <span aria-live="polite">
-                {persianNumber.format(photo + 1)} از {persianNumber.format(photoCount)}
+                {persianNumber.format(activePhoto + 1)} از {persianNumber.format(photoCount)}
               </span>
               <button type="button" onClick={() => changePhoto(1)} aria-label="تصویر بعدی">
                 <Icon name="left" size={17} />

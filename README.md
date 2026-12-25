@@ -1,36 +1,35 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Shahrnama
 
-## Getting Started
+Persian billboard and straboard marketplace prototype. The Next.js site uses a separate NestJS API and PostgreSQL database.
 
-First, run the development server:
+## Run locally
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+Use Node.js 22.12 or later and a running PostgreSQL server. Run each set of commands from its indicated directory.
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+1. Copy the API template at backend/.env.example to backend/.env. Set DATABASE_URL and a unique ADMIN_EMAIL and ADMIN_PASSWORD.
+2. Install, migrate, and seed the API from backend.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+   ```sh
+   npm ci
+   npm run build
+   npm run migrate
+   npm run seed
+   npm start
+   ```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+3. Install and start the frontend from the project root.
 
-## Learn More
+   ```sh
+   npm ci
+   npm run dev -- --hostname 127.0.0.1
+   ```
 
-To learn more about Next.js, take a look at the following resources:
+The site runs at http://127.0.0.1:3000 and the admin dashboard is at http://127.0.0.1:3000/admin. Sign into the dashboard with the admin account seeded in step 2. Next.js proxies /api to the NestJS server at http://127.0.0.1:4195 by default. Set BACKEND_URL in the frontend environment if the API runs elsewhere.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Inventory and review
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- The API applies versioned SQL migrations in a transaction. The seed command adds sample listings and the initial admin account.
+- Admins can view customers and admins, create and edit inventory, and review submitted listings on the dashboard map. Only published listings appear on the public homepage and map.
+- Customers send new listings from the account dashboard. Submissions start in review until an admin publishes or rejects them.
+- To use the local phone login, set DEMO_OTP_ENABLED=true for the development API and enter 123456. Production needs an SMS provider for phone sign-in. Admin login uses the separately seeded password.
+- Checkout, payments, profile verification, and support are still prototype flows.

@@ -1,4 +1,4 @@
-import type { Format, Period } from "../listings";
+import type { Period } from "../listings";
 
 export type DashboardOrder = {
   id: string;
@@ -12,14 +12,5 @@ export type Ticket = {
   id: string;
   subject: string;
   message: string;
-  createdAt: string;
-};
-
-export type Submission = {
-  id: string;
-  title: string;
-  type: Format;
-  city: string;
-  address: string;
   createdAt: string;
 };

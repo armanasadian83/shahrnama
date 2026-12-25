@@ -2,12 +2,13 @@ import Image from "next/image";
 import Link from "next/link";
 import { type PointerEvent, useCallback, useEffect, useRef, useState } from "react";
 import { Icon } from "./icons";
-import { formatLabels, persianNumber, type Listing } from "./listings";
+import { formatLabels, listingCover, persianNumber, type Listing } from "./listings";
 import { MapPin } from "./map-pin";
 import "./suggested-listings.css";
 
 type SuggestedListingsProps = {
   listings: readonly Listing[];
+  loading: boolean;
   onSelect: (listing: Listing) => void;
 };
 
@@ -22,7 +23,7 @@ const dragThreshold = 6;
 const persianPercent = new Intl.NumberFormat("fa-IR", { style: "percent" });
 const trackId = "suggested-listings-track";
 
-export default function SuggestedListings({ listings, onSelect }: SuggestedListingsProps) {
+export default function SuggestedListings({ listings, loading, onSelect }: SuggestedListingsProps) {
   const trackRef = useRef<HTMLUListElement>(null);
   const dragRef = useRef<SliderDrag | null>(null);
   const suppressClickRef = useRef(false);
@@ -106,7 +107,16 @@ export default function SuggestedListings({ listings, onSelect }: SuggestedListi
     track.scrollLeft = drag.startScrollLeft - delta;
   }
 
-  if (!listings.length) return null;
+  if (!listings.length) {
+    return loading ? (
+      <section className="shell suggested-listings" aria-labelledby="suggested-listings-heading">
+        <div className="section-heading suggested-listings__header">
+          <h2 id="suggested-listings-heading">بیلبوردهای پیشنهادی</h2>
+        </div>
+        <p role="status">در حال بارگذاری سازه‌های پیشنهادی…</p>
+      </section>
+    ) : null;
+  }
 
   return (
     <section className="shell suggested-listings" aria-labelledby="suggested-listings-heading">
@@ -175,7 +185,7 @@ export default function SuggestedListings({ listings, onSelect }: SuggestedListi
 }
 
 function SuggestedCard({ listing, onSelect }: { listing: Listing; onSelect: SuggestedListingsProps["onSelect"] }) {
-  const { images, promotion, prices, type, title, city, address } = listing;
+  const { promotion, prices, type, title, city, address } = listing;
   const monthlyListPrice = promotion?.monthlyListPrice;
   const discount = monthlyListPrice && monthlyListPrice > prices.month
     ? 1 - prices.month / monthlyListPrice
@@ -184,7 +194,7 @@ function SuggestedCard({ listing, onSelect }: { listing: Listing; onSelect: Sugg
   return (
     <article className="suggested-card" data-format={type}>
       <div className="suggested-card__photo">
-        {images[0] && <Image src={images[0]} alt="" fill unoptimized />}
+        <Image src={listingCover(listing)} alt="" fill unoptimized />
       </div>
       <div className="suggested-card__topbar">
         <span className="suggested-card__type">

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useSyncExternalStore } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { useBookingCart } from "../booking-cart";
 import { BrandMark, Icon } from "../icons";
 import { persianNumber } from "../listings";
@@ -55,6 +55,7 @@ export default function AccountDashboard() {
   const { entries, phone, ready, signOut } = useBookingCart();
   const router = useRouter();
   const search = useSearchParams();
+  const [signOutError, setSignOutError] = useState(false);
   const activeSection = sections.find(({ id }) => id === search.get("tab")) ?? sections[0];
 
   if (!ready) return <DashboardLoading />;
@@ -76,10 +77,14 @@ export default function AccountDashboard() {
   return (
     <div className="account-page">
       <AccountHeader cartCount={entries.length} />
+      {signOutError && <p className="shell" role="alert">خروج از حساب انجام نشد. دوباره تلاش کنید.</p>}
       <DashboardContent
         phone={phone}
         section={activeSection}
-        onSignOut={() => { signOut(); router.replace("/"); }}
+        onSignOut={() => {
+          setSignOutError(false);
+          void signOut().then(() => router.replace("/")).catch(() => setSignOutError(true));
+        }}
       />
     </div>
   );
@@ -147,13 +152,7 @@ function DashboardContent({ phone, section, onSignOut }: { phone: string; sectio
           }))}
         />}
         {section.id === "campaigns" && <CampaignPanel />}
-        {section.id === "listings" && <ListingsPanel
-          submissions={data.submissions}
-          onCreate={(submission) => updateDashboard(phone, (current) => ({
-            ...current,
-            submissions: [{ ...submission, id: crypto.randomUUID(), createdAt: new Date().toISOString() }, ...current.submissions],
-          }))}
-        />}
+        {section.id === "listings" && <ListingsPanel key={phone} />}
       </main>
     </div>
   );

@@ -2,12 +2,15 @@
 
 import { useId, useRef, useState } from "react";
 import type { PointerEvent } from "react";
+import type { ReviewStatus } from "./api-client";
 import { iranOutline, neighboringLand, provinceLines } from "./iran-geography";
 import type { Listing } from "./listings";
 import { MapPin } from "./map-pin";
 import "./iran-map.css";
 
-export type MapLocation = Pick<Listing, "id" | "city" | "title" | "lat" | "lng" | "status" | "type">;
+export type MapLocation = Pick<Listing, "id" | "city" | "title" | "lat" | "lng" | "status" | "type"> & {
+  review?: { status: ReviewStatus; label: string };
+};
 
 type IranMapProps = {
   locations: readonly MapLocation[];
@@ -247,7 +250,7 @@ export default function IranMap({ locations, selectedId, onSelect }: IranMapProp
         {markers.map((marker) => {
           const point = toViewport(marker);
           const isSelected = selectedId === marker.id;
-          const name = marker.title + "، " + marker.city + "، " + statusLabels[marker.status];
+          const name = [marker.title, marker.city, statusLabels[marker.status], marker.review?.label].filter(Boolean).join("، ");
 
           return (
             <g
@@ -259,6 +262,7 @@ export default function IranMap({ locations, selectedId, onSelect }: IranMapProp
               className="iran-map__marker"
               data-format={marker.type}
               data-status={marker.status}
+              data-review={marker.review?.status}
               data-selected={isSelected}
               transform={"translate(" + (point.x + marker.offset.x) + " " + (point.y + marker.offset.y) + ")"}
               onPointerDown={(event) => event.stopPropagation()}

@@ -2,10 +2,11 @@
 
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { apiRequest, ApiError } from "../api-client";
 import { DEMO_CODE, normalizeDigits, normalizeMobile } from "../booking-auth";
 import { useBookingCart } from "../booking-cart";
 import { Icon } from "../icons";
-import { listings, periodLabels, persianNumber, type Period } from "../listings";
+import { periodLabels, persianNumber, type Period } from "../listings";
 
 export function LoginLoading() {
   return (
@@ -19,7 +20,7 @@ export function LoginLoading() {
 export function LoginForm() {
   const router = useRouter();
   const search = useSearchParams();
-  const { ready, signIn } = useBookingCart();
+  const { ready, listings, signIn } = useBookingCart();
   const listingId = search.get("listing");
   const periodParam = search.get("period");
   const period: Period | null = periodParam === "month" || periodParam === "year"
@@ -36,6 +37,8 @@ export function LoginForm() {
   const [code, setCode] = useState("");
   const [error, setError] = useState("");
   const [continuing, setContinuing] = useState(false);
+  const [requestingCode, setRequestingCode] = useState(false);
+  const [demoCode, setDemoCode] = useState(false);
   const phoneField = useRef<HTMLInputElement>(null);
   const codeField = useRef<HTMLInputElement>(null);
   const returnToPhone = useRef(false);
@@ -49,8 +52,9 @@ export function LoginForm() {
     }
   }, [challengePhone]);
 
-  function submitPhone(event: FormEvent<HTMLFormElement>) {
+  async function submitPhone(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (requestingCode) return;
     const normalized = normalizeMobile(phoneDraft);
 
     if (!normalized) {
@@ -59,9 +63,23 @@ export function LoginForm() {
       return;
     }
 
-    setPhoneDraft(normalized);
     setError("");
-    setChallengePhone(normalized);
+    setRequestingCode(true);
+    try {
+      const challenge = await apiRequest<{ demo?: boolean }>("/auth/otp/request", {
+        method: "POST",
+        data: { phone: normalized },
+      });
+      setDemoCode(challenge?.demo === true);
+      setPhoneDraft(normalized);
+      setChallengePhone(normalized);
+    } catch (error) {
+      setError(error instanceof ApiError && error.status === 429
+        ? "برای دریافت کد جدید کمی صبر کنید و دوباره تلاش کنید."
+        : "دریافت کد در حال حاضر امکان‌پذیر نیست. دوباره تلاش کنید.");
+    } finally {
+      setRequestingCode(false);
+    }
   }
 
   function editPhone() {
@@ -71,7 +89,7 @@ export function LoginForm() {
     setChallengePhone(null);
   }
 
-  function submitCode(event: FormEvent<HTMLFormElement>) {
+  async function submitCode(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!challengePhone || !ready || continuing) return;
 
@@ -82,16 +100,19 @@ export function LoginForm() {
       return;
     }
 
-    if (!signIn(challengePhone, normalized, pending)) {
-      setError("کد تأیید درست نیست. کد آزمایشی را دوباره وارد کنید.");
-      codeField.current?.focus();
-      codeField.current?.select();
-      return;
-    }
-
     setError("");
     setContinuing(true);
-    router.replace(destination);
+    try {
+      await signIn(challengePhone, normalized, pending);
+      router.replace(destination);
+    } catch (error) {
+      setError(error instanceof ApiError && [400, 401, 403, 429].includes(error.status)
+        ? "کد تأیید معتبر نیست یا منقضی شده است. در صورت نیاز کد تازه بگیرید."
+        : "ورود در حال حاضر امکان‌پذیر نیست. دوباره تلاش کنید.");
+      codeField.current?.focus();
+      codeField.current?.select();
+      setContinuing(false);
+    }
   }
 
   if (!ready) return <LoginLoading />;
@@ -105,7 +126,7 @@ export function LoginForm() {
             <span className="login-page__description">
               کد تأیید شماره <bdi>{challengePhone}</bdi> را وارد کنید.
             </span>
-            <button type="button" className="login-page__text-button" onClick={editPhone}>
+            <button type="button" className="login-page__text-button" onClick={editPhone} disabled={continuing}>
               تغییر شماره
             </button>
           </div>
@@ -153,14 +174,14 @@ export function LoginForm() {
                 setError("");
               }}
               aria-invalid={Boolean(error)}
-              aria-describedby={error ? "login-code-hint login-error" : "login-code-hint"}
+              aria-describedby={[demoCode && "login-code-hint", error && "login-error"].filter(Boolean).join(" ") || undefined}
               required
             />
             {error && <p id="login-error" className="login-page__error" role="alert">{error}</p>}
           </div>
-          <p id="login-code-hint" className="login-page__hint">
-            کد ورود آزمایشی <bdi>{DEMO_CODE}</bdi>
-          </p>
+          {demoCode && (
+            <p id="login-code-hint" className="login-page__hint">کد ورود آزمایشی <bdi>{DEMO_CODE}</bdi></p>
+          )}
           <button type="submit" className="button button-green login-page__submit" disabled={continuing}>
             {continuing ? "در حال ورود…" : "تأیید و ورود"}
             <Icon name="left" size={17} />
@@ -190,8 +211,8 @@ export function LoginForm() {
             />
             {error && <p id="login-error" className="login-page__error" role="alert">{error}</p>}
           </div>
-          <button type="submit" className="button button-green login-page__submit">
-            دریافت کد تأیید
+          <button type="submit" className="button button-green login-page__submit" disabled={requestingCode}>
+            {requestingCode ? "در حال دریافت کد…" : "دریافت کد تأیید"}
             <Icon name="left" size={17} />
           </button>
         </form>

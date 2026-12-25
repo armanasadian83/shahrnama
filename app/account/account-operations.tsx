@@ -1,14 +1,16 @@
 "use client";
 
 import Image from "next/image";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
+import { apiRequest, ApiError, type ListingDraft, type ManagedListing, type ReviewStatus } from "../api-client";
+import { normalizeDigits } from "../booking-auth";
 import { Icon } from "../icons";
+import { provinces } from "../location-data";
 import { formatLabels, media } from "../listings";
-import type { Submission, Ticket } from "./dashboard-types";
+import type { Ticket } from "./dashboard-types";
 import "./account-operations.css";
 
 type TicketDraft = Omit<Ticket, "id" | "createdAt">;
-type SubmissionDraft = Omit<Submission, "id" | "createdAt">;
 type Feedback = { message: string; error?: boolean };
 
 const recordDate = new Intl.DateTimeFormat("fa-IR", { dateStyle: "long" });
@@ -185,32 +187,102 @@ export function CampaignPanel() {
   );
 }
 
-export function ListingsPanel({
-  submissions,
-  onCreate,
-}: {
-  submissions: Submission[];
-  onCreate: (draft: SubmissionDraft) => void;
-}) {
+const reviewLabels: Record<ReviewStatus, string> = {
+  pending: "در انتظار بررسی",
+  published: "منتشر شده",
+  rejected: "تأیید نشده",
+};
+
+function readNumber(value: string) {
+  const digits = normalizeDigits(value).replace(/[٬,]/g, "").replace("٫", ".");
+  return /^-?\d+(?:\.\d+)?$/.test(digits) ? Number(digits) : Number.NaN;
+}
+
+function isHttpsUrl(value: string) {
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" && !url.username && !url.password;
+  } catch {
+    return false;
+  }
+}
+
+export function ListingsPanel() {
+  const [submissions, setSubmissions] = useState<ManagedListing[] | null>(null);
+  const [loadingError, setLoadingError] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
   const [feedback, setFeedback] = useState<Feedback | null>(null);
 
-  function submitListing(event: FormEvent<HTMLFormElement>) {
+  useEffect(() => {
+    const controller = new AbortController();
+    void apiRequest<ManagedListing[]>("/submissions/mine", { signal: controller.signal }).then((records) => {
+      if (controller.signal.aborted) return;
+      setSubmissions((current) => {
+        if (!current) return records;
+        const seen = new Set(current.map(({ id }) => id));
+        return [...current, ...records.filter(({ id }) => !seen.has(id))];
+      });
+    })
+      .catch(() => { if (!controller.signal.aborted) setLoadingError(true); });
+    return () => controller.abort();
+  }, []);
+
+  async function submitListing(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (submitting) return;
+
     const form = event.currentTarget;
     const fields = new FormData(form);
     const title = fieldValue(fields, "title");
     const type = fieldValue(fields, "type");
-    const city = fieldValue(fields, "city");
+    const city = provinces.flatMap((province) => province.cities)
+      .find(({ id }) => id === fieldValue(fields, "cityId"));
     const address = fieldValue(fields, "address");
+    const size = fieldValue(fields, "size");
+    const lighting = fieldValue(fields, "lighting");
+    const lat = readNumber(fieldValue(fields, "lat"));
+    const lng = readNumber(fieldValue(fields, "lng"));
+    const month = readNumber(fieldValue(fields, "month"));
+    const year = readNumber(fieldValue(fields, "year"));
+    const image = fieldValue(fields, "image");
 
-    if (!title || !city || !address || (type !== "billboard" && type !== "straboard")) {
-      setFeedback({ message: "نام سازه، نوع، شهر و نشانی را تکمیل کنید.", error: true });
+    if (!title || !city || !address || !size || !lighting || (type !== "billboard" && type !== "straboard")) {
+      setFeedback({ message: "نام سازه، نوع، شهر، نشانی و مشخصات سازه را تکمیل کنید.", error: true });
+      return;
+    }
+    if (!Number.isFinite(lat) || lat < 24 || lat > 40 || !Number.isFinite(lng) || lng < 43 || lng > 64) {
+      setFeedback({ message: "عرض و طول جغرافیایی محل سازه در ایران را به‌صورت عدد اعشاری وارد کنید.", error: true });
+      return;
+    }
+    if (![month, year].every((price) => Number.isSafeInteger(price) && price > 0 && price <= 1_000_000_000_000)) {
+      setFeedback({ message: "مبلغ اجاره ماهانه و سالانه را به تومان وارد کنید.", error: true });
+      return;
+    }
+    if (image && !isHttpsUrl(image)) {
+      setFeedback({ message: "نشانی تصویر باید با https:// شروع شود.", error: true });
       return;
     }
 
-    onCreate({ title, type, city, address });
-    form.reset();
-    setFeedback({ message: "درخواست ثبت سازه برای بررسی در پنل ذخیره شد." });
+    const draft: ListingDraft = {
+      type, title, city: city.name, cityId: city.id, address, lat, lng, size, lighting,
+      status: "available", prices: { month, year },
+      images: [image || (type === "billboard" ? media.billboard : media.straboard)],
+    };
+    setSubmitting(true);
+    setFeedback(null);
+    try {
+      const submission = await apiRequest<ManagedListing>("/submissions", { method: "POST", data: draft });
+      setSubmissions((previous) => [submission, ...(previous ?? []).filter(({ id }) => id !== submission.id)]);
+      setLoadingError(false);
+      form.reset();
+      setFeedback({ message: "درخواست ثبت شد و برای بررسی به مدیر ارسال شد." });
+    } catch (error) {
+      setFeedback({ message: error instanceof ApiError && error.status === 401
+        ? "برای ثبت سازه دوباره وارد حساب کاربری شوید."
+        : "ثبت درخواست انجام نشد. اطلاعات را بررسی کنید و دوباره تلاش کنید.", error: true });
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   return (
@@ -232,23 +304,71 @@ export function ListingsPanel({
             </div>
             <div className="account-operations__field">
               <label htmlFor="listing-city">شهر</label>
-              <input id="listing-city" name="city" required maxLength={60} />
+              <select id="listing-city" name="cityId" required defaultValue="">
+                <option value="" disabled>انتخاب شهر</option>
+                {provinces.map((province) => (
+                  <optgroup key={province.id} label={province.name}>
+                    {province.cities.map((city) => <option key={city.id} value={city.id}>{city.name}</option>)}
+                  </optgroup>
+                ))}
+              </select>
             </div>
           </div>
           <div className="account-operations__field">
             <label htmlFor="listing-address">نشانی دقیق</label>
-            <textarea id="listing-address" name="address" rows={3} required maxLength={300} />
+            <textarea id="listing-address" name="address" rows={2} required maxLength={250} />
           </div>
-          <button type="submit" className="button button-green account-operations__submit">
+          <div className="account-operations__field-row">
+            <div className="account-operations__field">
+              <label htmlFor="listing-lat">عرض جغرافیایی</label>
+              <input id="listing-lat" name="lat" dir="ltr" inputMode="decimal" placeholder="35.758" required />
+            </div>
+            <div className="account-operations__field">
+              <label htmlFor="listing-lng">طول جغرافیایی</label>
+              <input id="listing-lng" name="lng" dir="ltr" inputMode="decimal" placeholder="51.358" required />
+            </div>
+          </div>
+          <div className="account-operations__field-row">
+            <div className="account-operations__field">
+              <label htmlFor="listing-size">ابعاد سازه</label>
+              <input id="listing-size" name="size" placeholder="۱۲ × ۴ متر" required maxLength={60} />
+            </div>
+            <div className="account-operations__field">
+              <label htmlFor="listing-lighting">نورپردازی</label>
+              <select id="listing-lighting" name="lighting" required>
+                <option>نورپردازی شب</option>
+                <option>بدون نورپردازی</option>
+              </select>
+            </div>
+          </div>
+          <div className="account-operations__field-row">
+            <div className="account-operations__field">
+              <label htmlFor="listing-month">اجاره ماهانه (تومان)</label>
+              <input id="listing-month" name="month" dir="ltr" inputMode="numeric" required />
+            </div>
+            <div className="account-operations__field">
+              <label htmlFor="listing-year">اجاره سالانه (تومان)</label>
+              <input id="listing-year" name="year" dir="ltr" inputMode="numeric" required />
+            </div>
+          </div>
+          <div className="account-operations__field">
+            <label htmlFor="listing-image">لینک تصویر (اختیاری)</label>
+            <input id="listing-image" name="image" type="url" dir="ltr" placeholder="https://" maxLength={1000} />
+          </div>
+          <button type="submit" className="button button-green account-operations__submit" disabled={submitting}>
             <Icon name="pin" size={18} />
-            ثبت درخواست سازه
+            {submitting ? "در حال ارسال…" : "ثبت درخواست سازه"}
           </button>
           <FormFeedback feedback={feedback} />
         </form>
       </section>
       <section className="account-operations__card" aria-labelledby="submissions-heading">
         <h2 id="submissions-heading">سازه‌های ثبت‌شده</h2>
-        {submissions.length ? (
+        {loadingError && !submissions ? (
+          <p role="alert" className="account-operations__empty">دریافت درخواست‌های ثبت سازه انجام نشد.</p>
+        ) : !submissions ? (
+          <p role="status" className="account-operations__empty">در حال بارگذاری درخواست‌ها…</p>
+        ) : submissions.length ? (
           <ul className="account-operations__records">
             {submissions.map((submission) => (
               <li key={submission.id} className="account-operations__submission">
@@ -258,7 +378,9 @@ export function ListingsPanel({
                   <p>{submission.address}</p>
                   <time dateTime={submission.createdAt}>{recordDate.format(new Date(submission.createdAt))}</time>
                 </div>
-                <span className="account-operations__status">در انتظار بررسی</span>
+                <span className="account-operations__status" data-review={submission.reviewStatus}>
+                  {reviewLabels[submission.reviewStatus]}
+                </span>
               </li>
             ))}
           </ul>

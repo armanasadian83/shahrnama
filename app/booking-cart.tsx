@@ -1,9 +1,11 @@
 "use client";
 
-import { createContext, useContext, useSyncExternalStore, type ReactNode } from "react";
-import { DEMO_CODE, normalizeDigits, normalizeMobile } from "./booking-auth";
+import { usePathname } from "next/navigation";
+import { createContext, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { apiRequest, type SessionUser } from "./api-client";
+import { normalizeMobile } from "./booking-auth";
 import { recordDashboardOrder } from "./account/dashboard-data";
-import { listings, type Listing, type Period } from "./listings";
+import { listingCover, type Listing, type Period } from "./listings";
 
 export type BookingEntry = {
   id: string;
@@ -21,12 +23,15 @@ type Cart = {
   entries: BookingEntry[];
   phone: string | null;
   ready: boolean;
+  listings: readonly Listing[];
+  inventoryLoading: boolean;
+  inventoryError: boolean;
   add: (listing: Listing, period: Period) => string | null;
   remove: (id: string) => void;
   reserve: () => boolean;
   has: (id: string, period: Period) => boolean;
-  signIn: (phone: string, code: string, pending?: CartItem) => boolean;
-  signOut: () => void;
+  signIn: (phone: string, code: string, pending?: CartItem) => Promise<void>;
+  signOut: () => Promise<void>;
 };
 
 const CartContext = createContext<Cart | null>(null);
@@ -77,86 +82,145 @@ function decodeSession(raw: string | null): Session | null {
   }
 }
 
-function findAvailableListing(id: string) {
-  return listings.find((listing) => listing.id === id && listing.status === "available");
-}
-
 function updateItem(items: CartItem[], next: CartItem) {
   return [...items.filter(({ id }) => id !== next.id), next];
 }
 
-function getEntries(items: CartItem[]): BookingEntry[] {
+function getEntries(items: CartItem[], available: ReadonlyMap<string, Listing>): BookingEntry[] {
   return items.flatMap(({ id, period }) => {
-    const listing = findAvailableListing(id);
+    const listing = available.get(id);
     return listing ? [{
       id,
       period,
       title: listing.title,
       city: listing.city,
-      image: listing.images[0],
+      image: listingCover(listing),
       price: listing.prices[period],
     }] : [];
   });
 }
 
 export function BookingCartProvider({ children }: { children: ReactNode }) {
+  const pathname = usePathname();
   const rawSession = useSyncExternalStore(subscribe, readStorage, () => null);
+  const [verifiedPhone, setVerifiedPhone] = useState<string | null | undefined>();
+  const [listings, setListings] = useState<Listing[]>([]);
+  const [inventoryLoading, setInventoryLoading] = useState(true);
+  const [inventoryError, setInventoryError] = useState(false);
+  const authGeneration = useRef(0);
+
+  useEffect(() => {
+    let controller: AbortController | undefined;
+
+    function refresh() {
+      controller?.abort();
+      controller = new AbortController();
+      const { signal } = controller;
+      const generation = ++authGeneration.current;
+
+      void apiRequest<Listing[]>("/listings", { signal }).then((inventory) => {
+        if (signal.aborted) return;
+        setListings(inventory);
+        setInventoryError(false);
+        setInventoryLoading(false);
+      }).catch(() => {
+        if (signal.aborted) return;
+        setInventoryError(true);
+        setInventoryLoading(false);
+      });
+
+      void apiRequest<{ user: SessionUser | null }>("/auth/session", { signal }).then(({ user }) => {
+        if (!signal.aborted && generation === authGeneration.current) {
+          setVerifiedPhone(user?.role === "customer" ? user.phone : null);
+        }
+      }).catch(() => {
+        if (!signal.aborted && generation === authGeneration.current) setVerifiedPhone(null);
+      });
+    }
+
+    refresh();
+    window.addEventListener("focus", refresh);
+    return () => {
+      controller?.abort();
+      window.removeEventListener("focus", refresh);
+    };
+  }, [pathname]);
+
+  const phone = verifiedPhone ?? null;
   const session = decodeSession(rawSession);
-  const entries = getEntries(session?.items ?? []);
+  const available = useMemo(() => new Map(listings.filter((listing) => listing.status === "available")
+    .map((listing) => [listing.id, listing])), [listings]);
+  const entries = getEntries(phone && session?.phone === phone ? session.items : [], available);
+
+  function currentItems() {
+    const stored = decodeSession(readStorage());
+    return stored?.phone === phone ? stored.items : [];
+  }
 
   function add(listing: Listing, period: Period) {
-    if (!findAvailableListing(listing.id)) return null;
-    const current = decodeSession(readStorage());
-    if (!current) {
+    if (!available.has(listing.id)) return null;
+    if (!phone) {
       const query = new URLSearchParams({ listing: listing.id, period });
       return "/login?" + query.toString();
     }
 
-    persistSession({ ...current, items: updateItem(current.items, { id: listing.id, period }) });
+    persistSession({ phone, items: updateItem(currentItems(), { id: listing.id, period }) });
     return "/cart";
   }
 
-  function signIn(phoneNumber: string, code: string, pending?: CartItem) {
-    const phone = normalizeMobile(phoneNumber);
-    if (!phone || normalizeDigits(code).trim() !== DEMO_CODE) return false;
+  async function signIn(phoneNumber: string, code: string, pending?: CartItem) {
+    const { user } = await apiRequest<{ user: SessionUser }>("/auth/otp/verify", {
+      method: "POST",
+      data: { phone: phoneNumber, code },
+    });
+    if (user.role !== "customer" || !user.phone) throw new Error("Expected a customer session.");
 
-    const current = decodeSession(readStorage());
-    let items = current?.phone === phone ? current.items : [];
-    if (pending && findAvailableListing(pending.id)) {
-      items = updateItem(items, pending);
-    }
-    persistSession({ phone, items });
-    return true;
+    const stored = decodeSession(readStorage());
+    let items = stored?.phone === user.phone ? stored.items : [];
+    if (pending && available.has(pending.id)) items = updateItem(items, pending);
+
+    ++authGeneration.current;
+    setVerifiedPhone(user.phone);
+    persistSession({ phone: user.phone, items });
+  }
+
+  async function signOut() {
+    await apiRequest("/auth/logout", { method: "POST" });
+    ++authGeneration.current;
+    setVerifiedPhone(null);
+    persistSession(null);
   }
 
   function remove(id: string) {
-    const current = decodeSession(readStorage());
-    if (current) persistSession({ ...current, items: current.items.filter((item) => item.id !== id) });
+    if (phone) persistSession({ phone, items: currentItems().filter((item) => item.id !== id) });
   }
 
   function reserve() {
-    const current = decodeSession(readStorage());
-    if (!current) return false;
+    if (!phone || inventoryError) return false;
 
-    const items = getEntries(current.items).map(({ id, title, city, period, price }) => ({ id, title, city, period, price }));
+    const items = getEntries(currentItems(), available)
+      .map(({ id, title, city, period, price }) => ({ id, title, city, period, price }));
     if (!items.length) return false;
 
-    recordDashboardOrder(current.phone, items);
-    persistSession({ ...current, items: [] });
+    recordDashboardOrder(phone, items);
+    persistSession({ phone, items: [] });
     return true;
   }
 
   return (
     <CartContext.Provider value={{
       entries,
-      phone: session?.phone ?? null,
-      ready: rawSession !== null,
+      phone,
+      ready: rawSession !== null && verifiedPhone !== undefined && !inventoryLoading,
+      listings,
+      inventoryLoading,
+      inventoryError,
       add,
       remove,
       reserve,
       has: (id, period) => entries.some((item) => item.id === id && item.period === period),
       signIn,
-      signOut: () => persistSession(null),
+      signOut,
     }}>
       {children}
     </CartContext.Provider>

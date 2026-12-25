@@ -17,8 +17,9 @@ import "./home-location.css";
 import "./hero-motion.css";
 import {
   filterListings,
+  listingCover,
   formatLabels,
-  listings,
+
   media,
   periodLabels,
   persianNumber,
@@ -182,6 +183,7 @@ function ListingPanel({ listing, inCart, onAdd, onCart }: {
   const available = listing.status === "available";
   const added = inCart(period);
   const imageCount = listing.images.length;
+  const activeImage = Math.min(imageIndex, Math.max(0, imageCount - 1));
 
   function movePhoto(step: number) {
     setImageIndex((index) => (index + step + imageCount) % imageCount);
@@ -190,11 +192,11 @@ function ListingPanel({ listing, inCart, onAdd, onCart }: {
   return (
     <article className="listing-card" aria-labelledby="listing-title">
       <div className="listing-photo" data-format={listing.type}>
-        <Image src={listing.images[imageIndex]} alt={"تصویر نمونه " + listing.title} fill unoptimized loading="eager" />
+        <Image src={listing.images[activeImage] ?? listingCover(listing)} alt={"تصویر نمونه " + listing.title} fill unoptimized loading="eager" />
         {imageCount > 1 && (
           <div className="photo-controls">
             <button type="button" aria-label="تصویر قبلی" onClick={() => movePhoto(-1)}><Icon name="right" size={16} /></button>
-            <span aria-live="polite">{persianNumber.format(imageIndex + 1)} / {persianNumber.format(imageCount)}</span>
+            <span aria-live="polite">{persianNumber.format(activeImage + 1)} / {persianNumber.format(imageCount)}</span>
             <button type="button" aria-label="تصویر بعدی" onClick={() => movePhoto(1)}><Icon name="left" size={16} /></button>
           </div>
         )}
@@ -269,6 +271,7 @@ function Footer({ onChoose }: { onChoose: (format: Format) => void }) {
           <div className="footer-column">
             <h2>دسترسی سریع</h2>
             {links.slice(0, 3).map(({ href, label }) => <Link key={href} href={href}>{label}</Link>)}
+            <Link href="/admin">پنل مدیریت</Link>
           </div>
           <div className="footer-column">
             <h2>خدمات</h2>
@@ -291,12 +294,14 @@ export default function Home() {
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState<Status | "all">("all");
   const [format, setFormat] = useState<Format | "all">("all");
-  const [selectedId, setSelectedId] = useState(listings[0].id);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
   const cart = useBookingCart();
+  const { listings, inventoryLoading, inventoryError } = cart;
   const router = useRouter();
   const { selection, saveLocation } = useLocationPreference();
   const [locationOpen, setLocationOpen] = useState(false);
-  const [suggestedListing, setSuggestedListing] = useState<Listing | null>(null);
+  const [suggestedId, setSuggestedListing] = useState<string | null>(null);
+  const suggestedListing = listings.find(({ id }) => id === suggestedId) ?? null;
   const province = findProvince(selection.provinceId);
   const city = findCity(selection.provinceId, selection.cityId);
   const localInventory = city ? listings.filter((listing) => listing.cityId === city.id)
@@ -339,7 +344,7 @@ export default function Home() {
       />
       <main>
         <Hero />
-        <SuggestedListings listings={suggestions} onSelect={setSuggestedListing} />
+        <SuggestedListings listings={suggestions} loading={inventoryLoading} onSelect={(listing) => setSuggestedListing(listing.id)} />
         <section className="shell map-section" id="map" aria-labelledby="map-heading">
           <div className="section-heading map-heading">
             <div>
@@ -392,13 +397,13 @@ export default function Home() {
             ) : (
               <div className="listing-card no-result" role="status">
                 <Icon name="search" size={27} />
-                <h3>سازه‌ای پیدا نشد</h3>
-                <p>{localInventory.length ? "عبارت جستجو یا فیلترها را تغییر دهید." : "در این موقعیت هنوز سازه‌ای ثبت نشده است."}</p>
-                {localInventory.length ? (
+                <h3>{inventoryLoading ? "در حال بارگذاری سازه‌ها…" : inventoryError ? "بارگذاری سازه‌ها انجام نشد" : "سازه‌ای پیدا نشد"}</h3>
+                {!inventoryLoading && !inventoryError && <p>{localInventory.length ? "عبارت جستجو یا فیلترها را تغییر دهید." : "در این موقعیت هنوز سازه‌ای ثبت نشده است."}</p>}
+                {!inventoryLoading && !inventoryError && (localInventory.length ? (
                   <button className="button button-green" type="button" onClick={resetFilters}>پاک کردن فیلترها</button>
                 ) : (
                   <button className="button button-green" type="button" onClick={() => setLocationOpen(true)}>تغییر استان و شهر</button>
-                )}
+                ))}
               </div>
             )}
           </div>

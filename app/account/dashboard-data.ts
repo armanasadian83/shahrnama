@@ -1,16 +1,13 @@
-import { listings } from "../listings";
 import type { VerifiedProfile } from "./account-profile";
-import type { DashboardOrder, Submission, Ticket } from "./dashboard-types";
+import type { DashboardOrder, Ticket } from "./dashboard-types";
 
 type DashboardData = {
   profile: VerifiedProfile | null;
   orders: DashboardOrder[];
   requestedInvoiceIds: string[];
   tickets: Ticket[];
-  submissions: Submission[];
 };
 
-const sampleListing = listings[0];
 const emptyDashboard: DashboardData = {
   profile: null,
   orders: [{
@@ -19,16 +16,15 @@ const emptyDashboard: DashboardData = {
     paidAt: "2026-03-29T11:00:00.000Z",
     status: "paid",
     items: [{
-      id: sampleListing.id,
-      title: sampleListing.title,
-      city: sampleListing.city,
+      id: "tehran-01",
+      title: "بیلبورد بزرگراه همت",
+      city: "تهران",
       period: "month",
-      price: sampleListing.prices.month,
+      price: 85000000,
     }],
   }],
   requestedInvoiceIds: [],
   tickets: [],
-  submissions: [],
 };
 
 const dashboardKey = "shahrnama-dashboard-v1";
@@ -60,7 +56,6 @@ export function readDashboard(snapshot: string): DashboardData {
       orders: Array.isArray(data?.orders) ? data.orders : emptyDashboard.orders,
       requestedInvoiceIds: Array.isArray(data?.requestedInvoiceIds) ? data.requestedInvoiceIds : [],
       tickets: Array.isArray(data?.tickets) ? data.tickets : [],
-      submissions: Array.isArray(data?.submissions) ? data.submissions : [],
     };
   } catch {
     return emptyDashboard;
