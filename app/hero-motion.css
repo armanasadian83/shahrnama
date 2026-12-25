@@ -1,0 +1,186 @@
+.hero-motion,
+.hero-motion-button {
+  display: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .hero-motion {
+    position: absolute;
+    z-index: -2;
+    inset: 0;
+    display: block;
+    overflow: hidden;
+    container-type: size;
+    pointer-events: none;
+  }
+
+  .hero-artboard {
+    /* Match object-fit: cover so the lanes and sky stay aligned at every crop. */
+    position: absolute;
+    width: max(100cqw, calc(100cqh * 1672 / 941));
+    aspect-ratio: 1672 / 941;
+    top: var(--hero-photo-y);
+    left: var(--hero-photo-x);
+    translate: calc(-1 * var(--hero-photo-x)) calc(-1 * var(--hero-photo-y));
+  }
+
+  .hero-cloud-mask,
+  .hero-cloud-texture,
+  .hero-traffic,
+  .hero-car {
+    position: absolute;
+    inset: 0;
+  }
+
+  .hero-cloud-mask {
+    mask-image:
+      radial-gradient(ellipse 10% 12% at 61% 21%, #000 29%, transparent),
+      linear-gradient(90deg, transparent 5%, #000 13% 51%, transparent 61%),
+      linear-gradient(192deg, #000 26%, transparent 30.7%);
+    mask-composite: add, intersect;
+  }
+
+  .hero-cloud-texture {
+    background: var(--hero-source) center / 100% 100% no-repeat;
+    filter: brightness(1.05) contrast(1.08);
+    animation: hero-cloud-drift 12s linear -1.5s infinite;
+  }
+
+  .hero-road-plate {
+    position: absolute;
+    inset: auto 0 0;
+    height: calc(100% * 333 / 941);
+    background: url("/media/tehran-blue-hour-road.webp") center / 100% 100% no-repeat;
+    mask-image: linear-gradient(transparent, #000 24%);
+  }
+
+  .hero-car {
+    --car-width: 155;
+    --car-height: 96;
+    --sprite-column: 0%;
+    --sprite-row: 0%;
+    transform-origin: 0 0;
+    animation-timing-function: linear;
+    animation-iteration-count: infinite;
+  }
+
+  .hero-car[data-direction="inbound"] {
+    --car-glow: rgb(255 214 146 / 68%);
+    --car-skew: -17deg;
+    animation-name: hero-car-inbound-inner;
+  }
+
+  .hero-car[data-direction="inbound"][data-lane="outer"] {
+    animation-name: hero-car-inbound-outer;
+  }
+
+  .hero-car[data-direction="outbound"] {
+    --car-glow: rgb(255 69 34 / 71%);
+    --car-skew: -11deg;
+    --sprite-row: 100%;
+    animation-name: hero-car-outbound-inner;
+  }
+
+  .hero-car[data-direction="outbound"][data-lane="outer"] {
+    animation-name: hero-car-outbound-outer;
+  }
+
+  .hero-car:is([data-model="suv"], [data-model="crossover"]) { --sprite-column: 50%; }
+  .hero-car:is([data-model="van"], [data-model="pickup"]) { --sprite-column: 100%; }
+
+  .hero-car-photo {
+    /* The atlas cells share a bottom-center anchor at the tires. */
+    position: absolute;
+    left: calc(-50% * var(--car-width) / 1672);
+    top: calc(-100% * var(--car-height) / 941);
+    width: calc(100% * var(--car-width) / 1672);
+    height: calc(100% * var(--car-height) / 941);
+    background: url("/media/tehran-banner-vehicles.webp")
+      var(--sprite-column) var(--sprite-row) / 300% 200% no-repeat;
+  }
+
+  .hero-car::before {
+    content: "";
+    position: absolute;
+    left: calc(-49% * var(--car-width) / 1672);
+    top: -.5%;
+    width: calc(100% * var(--car-width) / 1672);
+    height: 7%;
+    background:
+      radial-gradient(ellipse 20% 95% at 24% 0, var(--car-glow), transparent),
+      radial-gradient(ellipse 20% 95% at 56% 0, var(--car-glow), transparent);
+    filter: blur(1px);
+    transform: skewX(var(--car-skew));
+    transform-origin: top;
+  }
+
+  .hero[data-motion-paused="true"] :is(.hero-cloud-texture, .hero-car) {
+    animation-play-state: paused;
+  }
+
+  .hero-motion-button {
+    position: absolute;
+    inset-inline-end: clamp(12px, 2.5vw, 36px);
+    inset-block-end: 14px;
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    border: 1px solid rgb(255 254 250 / 45%);
+    border-radius: 50%;
+    background: rgb(8 20 24 / 65%);
+    color: #fffefa;
+  }
+
+  .hero-motion-button:hover { background: #17272b; }
+  .hero-motion-button:focus-visible { outline-color: #fffefa; }
+}
+
+@keyframes hero-cloud-drift {
+  0% { transform: translateX(-4.5%); opacity: 0; }
+  12%, 88% { opacity: 1; }
+  100% { transform: translateX(4.5%); opacity: 0; }
+}
+
+/* Positions are lane centers in photo space. Vehicles advance farther
+   between frames near the camera and shrink as they approach the bend. */
+@keyframes hero-car-outbound-inner {
+  0% { transform: translate(62%, 109%) scale(1.36); opacity: 0; }
+  7%, 93% { opacity: 1; }
+  18% { transform: translate(73.3%, 95%) scale(1); }
+  41% { transform: translate(79%, 86.1%) scale(.61); }
+  67% { transform: translate(83.2%, 79.5%) scale(.33); }
+  87% { transform: translate(85.7%, 75.7%) scale(.17); }
+  100% { transform: translate(87.1%, 74%) scale(.095); opacity: 0; }
+}
+
+@keyframes hero-car-outbound-outer {
+  0% { transform: translate(87.4%, 109%) scale(1.32); opacity: 0; }
+  7%, 93% { opacity: 1; }
+  18% { transform: translate(87.9%, 95%) scale(.87); }
+  41% { transform: translate(88.2%, 86.1%) scale(.54); }
+  66% { transform: translate(88.5%, 79.6%) scale(.3); }
+  87% { transform: translate(88.7%, 75.6%) scale(.16); }
+  100% { transform: translate(89.1%, 74%) scale(.1); opacity: 0; }
+}
+
+@keyframes hero-car-inbound-inner {
+  0% { transform: translate(83.3%, 74.7%) scale(.085); opacity: 0; }
+  8%, 94% { opacity: 1; }
+  30% { transform: translate(79.1%, 76.3%) scale(.22); }
+  55% { transform: translate(70.8%, 79.7%) scale(.41); }
+  75% { transform: translate(58.1%, 85.3%) scale(.71); }
+  90% { transform: translate(42.7%, 92.9%) scale(1.03); }
+  100% { transform: translate(24%, 106%) scale(1.42); opacity: 0; }
+}
+
+@keyframes hero-car-inbound-outer {
+  0% { transform: translate(81.7%, 74.85%) scale(.083); opacity: 0; }
+  8%, 94% { opacity: 1; }
+  31% { transform: translate(74.9%, 76.5%) scale(.22); }
+  55% { transform: translate(63.7%, 80%) scale(.4); }
+  75% { transform: translate(46%, 85.3%) scale(.73); }
+  90% { transform: translate(23%, 93.4%) scale(1.08); }
+  100% { transform: translate(-8%, 105%) scale(1.5); opacity: 0; }
+}

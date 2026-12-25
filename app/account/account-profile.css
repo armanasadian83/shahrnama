@@ -1,0 +1,212 @@
+.account-profile {
+  display: grid;
+  gap: 16px;
+  min-inline-size: 0;
+}
+
+.account-profile__card {
+  min-inline-size: 0;
+  border: 1px solid var(--stroke);
+  border-radius: 16px;
+  background: var(--surface);
+}
+
+.account-profile__status {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: clamp(16px, 2.8vw, 23px);
+}
+
+.account-profile__level-icon {
+  display: grid;
+  flex: 0 0 44px;
+  inline-size: 44px;
+  block-size: 44px;
+  place-items: center;
+  border-radius: 13px;
+  background: #e8eee1;
+  color: var(--green);
+}
+
+.account-profile__status h2,
+.account-profile__section-heading h2 {
+  color: var(--green-dark);
+  font-size: clamp(1.05rem, 3vw, 1.25rem);
+  font-weight: 850;
+  line-height: 1.35;
+}
+
+.account-profile__status p,
+.account-profile__section-heading p {
+  margin-block-start: 4px;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.account-profile__status p bdi {
+  margin-inline-start: 2px;
+  color: var(--ink);
+  font-weight: 630;
+}
+
+.account-profile__level-badge {
+  flex-shrink: 0;
+  margin-inline-start: auto;
+  padding: 5px 12px;
+  border-radius: 32px;
+  background: #eeefe4;
+  color: #435647;
+  font-size: 0.8125rem;
+  font-weight: 780;
+  line-height: 1.5;
+}
+
+.account-profile__level-badge[data-verified="true"] {
+  background: #e4efd8;
+  color: #214e34;
+}
+
+.account-profile__details {
+  padding: clamp(16px, 3vw, 26px);
+}
+
+.account-profile__section-heading {
+  margin-block-end: 22px;
+}
+
+.account-profile__group + .account-profile__group {
+  margin-block-start: 21px;
+  padding-block-start: 0;
+}
+
+.account-profile__group legend {
+  margin-block-end: 10px;
+  color: var(--green);
+  font-size: 0.95rem;
+  font-weight: 800;
+}
+
+.account-profile__grid,
+.account-profile__summary {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 16px;
+}
+
+.account-profile__field {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  min-inline-size: 0;
+}
+
+.account-profile__field label {
+  color: var(--ink);
+  font-size: 0.875rem;
+  font-weight: 690;
+}
+
+.account-profile__field input {
+  inline-size: 100%;
+  min-block-size: 44px;
+  padding: 8px 11px;
+  border: 1px solid var(--stroke);
+  border-radius: 9px;
+  background: #faf9f4;
+  color: var(--ink);
+  font-size: 0.9375rem;
+}
+
+.account-profile__field input[dir="ltr"] {
+  text-align: left;
+}
+
+.account-profile__field input::placeholder {
+  color: #657369;
+  opacity: 1;
+}
+
+.account-profile__field input[aria-invalid="true"] {
+  border-color: #a33b37;
+}
+
+.account-profile__error {
+  color: #8d2925;
+  font-size: 0.8125rem;
+}
+
+.account-profile__note {
+  margin-block-start: 20px;
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
+.account-profile__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-block-start: 13px;
+}
+
+.account-profile__actions .button {
+  white-space: normal;
+}
+
+.account-profile__secondary {
+  border-color: var(--stroke);
+  color: var(--green);
+}
+
+.account-profile__secondary:hover {
+  background: #edf0e3;
+}
+
+.account-profile__summary-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-block-end: 16px;
+}
+
+.account-profile__summary {
+  margin: 0;
+}
+
+.account-profile__summary div {
+  padding: 10px 12px;
+  border-radius: 9px;
+  background: #f5f4ed;
+}
+
+.account-profile__summary dt {
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
+.account-profile__summary dd {
+  overflow-wrap: anywhere;
+  margin: 2px 0 0;
+  font-size: 0.9325rem;
+  font-weight: 720;
+}
+
+@media (max-width: 550px) {
+  .account-profile__status {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 10px;
+  }
+
+  .account-profile__level-badge {
+    grid-column: 2;
+    justify-self: start;
+    margin-inline-start: 0;
+  }
+
+  .account-profile__grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

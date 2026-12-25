@@ -1,0 +1,140 @@
+.iran-map {
+  --map-water: #c5dce1;
+  --map-neighbor: #e9e6db;
+  --map-iran: #f3f1e8;
+  --map-outline: #87978b;
+  --map-ink: #293a33;
+  position: relative;
+  min-width: 0;
+  width: 100%;
+  flex: 1 1 auto;
+  min-height: var(--iran-map-height, 400px);
+  overflow: hidden;
+  isolation: isolate;
+  background: var(--map-water);
+  border-radius: 16px;
+}
+
+.iran-map__canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+  touch-action: pan-y;
+  user-select: none;
+}
+
+.iran-map__canvas[data-dragging="true"] { cursor: grabbing; }
+.iran-map__water { fill: var(--map-water); }
+
+.iran-map__neighbor {
+  fill: var(--map-neighbor);
+  stroke: #c0c5ba;
+  stroke-width: .8;
+  vector-effect: non-scaling-stroke;
+}
+
+.iran-map__country {
+  fill: var(--map-iran);
+  stroke: var(--map-outline);
+  stroke-width: 1.4;
+  vector-effect: non-scaling-stroke;
+}
+
+.iran-map__provinces {
+  fill: none;
+  stroke: #a5afa3;
+  stroke-width: .65;
+  opacity: .63;
+  vector-effect: non-scaling-stroke;
+}
+
+.iran-map__labels {
+  pointer-events: none;
+  text-anchor: middle;
+}
+
+.iran-map__labels {
+  fill: #5d6e63;
+  font-size: 13px;
+  font-weight: 560;
+}
+
+.iran-map__label--land { opacity: .8; }
+.iran-map__label--water { fill: #466c76; font-weight: 520; }
+
+.iran-map__label--city {
+  font-size: 11px;
+  font-weight: 650;
+  fill: #344940;
+  paint-order: stroke;
+  stroke: var(--map-iran);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+.iran-map__city-point { fill: #667b6e; }
+
+.iran-map__marker {
+  cursor: pointer;
+  outline: none;
+}
+
+.iran-map__marker-glyph {
+  filter: drop-shadow(0 1px 2px #25362b54);
+  pointer-events: none;
+}
+
+.iran-map__marker:is(:hover, :focus-visible, [aria-pressed="true"]) .iran-map__marker-glyph {
+  filter: drop-shadow(0 0 1px #faf8f0) drop-shadow(0 1px 2px #25362b54);
+}
+
+.iran-map__controls {
+  position: absolute;
+  top: 16px;
+  left: 16px;
+  display: grid;
+  gap: 7px;
+  z-index: 1;
+}
+
+.iran-map__controls button {
+  display: grid;
+  place-items: center;
+  width: 35px;
+  height: 35px;
+  padding: 8px;
+  border: 0;
+  border-radius: 9px;
+  background: #faf8f1;
+  color: var(--map-ink);
+  box-shadow: 0 1px 7px #243a2f24;
+  cursor: pointer;
+}
+
+.iran-map__controls button:hover:not(:disabled) { background: #e7ebe1; }
+.iran-map__controls button:disabled { color: #7d8c83; cursor: default; }
+.iran-map__controls button:focus-visible { outline: 2px solid #3e745b; outline-offset: -3px; }
+.iran-map__controls svg { width: 100%; height: 100%; }
+
+.iran-map__zoom {
+  display: grid;
+  border-radius: 9px;
+  background: #faf8f1;
+  box-shadow: 0 1px 7px #243a2f24;
+  overflow: hidden;
+}
+
+.iran-map__zoom button { border-radius: 0; box-shadow: none; }
+.iran-map__zoom button + button { border-top: 1px solid #d8dfd4; }
+
+@media (max-width: 640px) {
+  .iran-map {
+    min-height: var(--iran-map-mobile-height, 285px);
+    border-radius: 12px;
+  }
+
+  .iran-map__controls { top: auto; bottom: 11px; left: 11px; }
+}

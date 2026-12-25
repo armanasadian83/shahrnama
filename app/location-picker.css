@@ -1,0 +1,139 @@
+.location-picker {
+  inline-size: min(460px, calc(100vw - 28px));
+  max-inline-size: none;
+  max-block-size: calc(100dvh - 28px);
+  margin: auto;
+  padding: 0;
+  overflow: auto;
+  color: var(--green-dark);
+  background: var(--surface);
+  border: 1px solid var(--stroke);
+  border-radius: 17px;
+  box-shadow: 0 20px 70px rgb(15 49 34 / 20%);
+}
+
+.location-picker::backdrop {
+  background: rgb(16 42 32 / 45%);
+  backdrop-filter: blur(2px);
+}
+
+.location-picker__panel {
+  padding: clamp(17px, 4vw, 25px);
+}
+
+.location-picker__header {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  padding-block-end: 19px;
+  border-block-end: 1px solid var(--stroke);
+}
+
+.location-picker__mark {
+  display: grid;
+  place-items: center;
+  flex: none;
+  inline-size: 44px;
+  block-size: 44px;
+  background: #e9f1d9;
+  border-radius: 11px;
+  color: var(--green);
+}
+
+.location-picker__header h2 {
+  margin: 0;
+  color: var(--green-dark);
+  font-size: clamp(20px, 5vw, 25px);
+  font-weight: 850;
+  line-height: 1.4;
+}
+
+.location-picker__header p {
+  margin: 2px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.location-picker__close {
+  flex: none;
+  inline-size: 36px;
+  block-size: 36px;
+  margin-inline-start: auto;
+}
+
+.location-picker__fields {
+  display: grid;
+  gap: 15px;
+  margin-block-start: 18px;
+}
+
+.location-picker__field label {
+  display: block;
+  margin-block-end: 5px;
+  font-size: 14px;
+  font-weight: 750;
+}
+
+.location-picker__select {
+  position: relative;
+}
+
+.location-picker__select select {
+  display: block;
+  inline-size: 100%;
+  min-block-size: 46px;
+  padding: 7px 11px 7px 38px;
+  border: 1px solid #d5dacd;
+  border-radius: 9px;
+  appearance: none;
+  background: var(--canvas);
+  color: var(--green-dark);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.location-picker__select select:disabled {
+  color: var(--muted);
+  opacity: .8;
+  cursor: default;
+}
+
+.location-picker__select svg {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-end: 12px;
+  translate: 0 -50%;
+  color: var(--green);
+  pointer-events: none;
+}
+
+.location-picker__actions {
+  display: flex;
+  gap: 9px;
+  margin-block-start: 3px;
+}
+
+.location-picker__actions [type="submit"] { flex: 1; }
+
+.location-picker__actions [type="submit"]:disabled {
+  color: #647064;
+  background: #e6e9df;
+  cursor: default;
+}
+
+.location-picker__cancel {
+  color: var(--green);
+  background: transparent;
+  border: 1px solid var(--stroke);
+}
+
+.location-picker__cancel:hover { background: #edf0e3; }
+
+.location-picker__attribution {
+  margin-block: 16px 0;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.location-picker__attribution a { text-decoration: underline; }

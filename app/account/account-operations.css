@@ -1,0 +1,261 @@
+.account-operations {
+  display: grid;
+  align-items: start;
+  gap: 18px;
+  min-width: 0;
+}
+
+.account-operations--split {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 335px), 1fr));
+}
+
+.account-operations__card {
+  min-width: 0;
+  padding: clamp(17px, 2.4vw, 25px);
+  border: 1px solid var(--stroke);
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow: 0 9px 22px rgb(20 62 51 / 4%);
+}
+
+.account-operations__card h2 {
+  margin: 0 0 18px;
+  color: var(--green-dark);
+  font-size: 19px;
+  font-weight: 850;
+  line-height: 1.4;
+}
+
+.account-operations__form,
+.account-operations__field {
+  display: grid;
+  gap: 14px;
+}
+
+.account-operations__field {
+  gap: 5px;
+  min-width: 0;
+}
+
+.account-operations__field-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.account-operations__field label {
+  color: var(--green-dark);
+  font-size: 13px;
+  font-weight: 750;
+}
+
+.account-operations__field :is(input, textarea, select) {
+  inline-size: 100%;
+  min-block-size: 43px;
+  padding: 9px 11px;
+  border: 1px solid var(--stroke);
+  border-radius: 9px;
+  background: #f9f8f2;
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+}
+
+.account-operations__field textarea {
+  resize: vertical;
+}
+
+.account-operations__submit {
+  justify-self: start;
+  gap: 8px;
+}
+
+.account-operations__feedback {
+  padding: 8px 11px;
+  border-radius: 8px;
+  background: #e8eee1;
+  color: var(--green);
+  font-size: 13px;
+}
+
+.account-operations__feedback[data-error="true"] {
+  background: #fff0e7;
+  color: #854627;
+}
+
+.account-operations__empty {
+  padding: 14px;
+  border-radius: 9px;
+  background: var(--canvas);
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.account-operations__records,
+.account-operations__discounts {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.account-operations__records > li + li,
+.account-operations__discount + .account-operations__discount {
+  border-block-start: 1px solid var(--stroke);
+}
+
+.account-operations__ticket summary,
+.account-operations__submission {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: start;
+  gap: 8px;
+  padding-block: 12px;
+}
+
+.account-operations__ticket summary {
+  list-style: none;
+  cursor: pointer;
+}
+
+.account-operations__ticket summary::-webkit-details-marker {
+  display: none;
+}
+
+.account-operations__ticket summary svg {
+  align-self: center;
+}
+
+.account-operations__ticket[open] summary svg {
+  transform: rotate(180deg);
+}
+
+.account-operations__ticket > p {
+  margin-block-end: 12px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.account-operations__record-main {
+  display: grid;
+  flex: 1 1 115px;
+  gap: 3px;
+  min-width: 0;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+  font-size: 12px;
+}
+
+.account-operations__record-main strong {
+  color: var(--green-dark);
+  font-size: 14px;
+  font-weight: 740;
+}
+
+.account-operations__status {
+  padding: 3px 8px;
+  border-radius: 99px;
+  background: #f5ebd6;
+  color: #674915;
+  white-space: nowrap;
+  font-size: 11px;
+  font-weight: 720;
+}
+
+.account-operations__campaigns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: 15px;
+}
+
+.account-operations__campaign {
+  overflow: hidden;
+  border: 1px solid var(--stroke);
+  border-radius: 12px;
+  background: #f9f8f2;
+}
+
+.account-operations__campaign-photo {
+  position: relative;
+  aspect-ratio: 2.65;
+  background: #e8eee1;
+}
+
+.account-operations__campaign-photo img {
+  object-fit: cover;
+  object-position: center 44%;
+}
+
+.account-operations__campaign-copy {
+  padding: 12px 14px 14px;
+}
+
+.account-operations__campaign h3 {
+  color: var(--green-dark);
+  font-size: 15px;
+}
+
+.account-operations__campaign p,
+.account-operations__quiet,
+.account-operations__copy-feedback {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.account-operations__card-heading {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+}
+
+.account-operations__discount {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 12px;
+  padding-block: 12px;
+}
+
+.account-operations__discount code {
+  padding: 5px 8px;
+  border: 1px dashed #b6c693;
+  border-radius: 6px;
+  background: #edf2d9;
+  color: var(--green-dark);
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.account-operations__copy {
+  min-block-size: 36px;
+  padding-inline: 10px;
+  border-color: var(--stroke);
+  color: var(--green);
+  font-size: 12px;
+}
+
+.account-operations__copy:hover {
+  background: #e8eee1;
+}
+
+.account-operations__copy-feedback:empty {
+  margin: 0;
+}
+
+@media (max-width: 490px) {
+  .account-operations__discount {
+    grid-template-columns: 1fr auto;
+    gap: 8px;
+  }
+
+  .account-operations__discount .account-operations__record-main {
+    grid-column: 1 / -1;
+  }
+
+  .account-operations__discount code {
+    justify-self: start;
+  }
+}
